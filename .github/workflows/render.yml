@@ -1,0 +1,26 @@
+name: blender-render
+on:
+  workflow_dispatch:
+    inputs:
+      script:
+        description: Scene script path
+        default: crowd_child_scene.py
+      samples:
+        description: Cycles samples
+        default: "28"
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender 5.2.6
+        run: |
+          curl -L -o blender.tar.xz https://download.blender.org/release/Blender5.2/blender-5.2.6-linux-x64.tar.xz
+          tar -xf blender.tar.xz
+          mv blender-5.2.6-linux-x64 blender
+      - name: Render frame
+        run: ./blender/blender -b --factory-startup --python-exit-code 1 -P "${{ inputs.script }}" -- --out frame.png --samples ${{ inputs.samples }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frame
+          path: frame.png
