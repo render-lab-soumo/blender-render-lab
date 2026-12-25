@@ -559,22 +559,49 @@ def set_D():
     F = [(i*nt+j, i*nt+(j+1) % nt, (i+1)*nt+(j+1) % nt, (i+1)*nt+j) for i in range(nx-1) for j in range(nt)]; mo = mesh_obj('MiniTube', a.tolist(), F, ec, I); mo.shape_key_add(name='Basis'); kb = mo.shape_key_add(name='C'); kb.data.foreach_set('co', q.astype(np.float32).ravel()); bake_fc(mo.data.shape_keys, 'key_blocks["C"].value', None, fr, [kf(f) for f in fr]); items.append(mo)
     for sg, x in ((1, TX1), (-1, TX0)):
         o = lathe('MiniEnd', [(x+sg*(-.05), 1.0), (x-sg*.05, 1.08), (x+sg*.45, 1.08)]+[(x+sg*(.45+1.0*math.sin(t)), 1.06*math.cos(t)) for t in np.linspace(0, math.pi/2-.01, 16)], ey, I, 64); bake_fc(o, 'location', 0, fr, [-sg*.55*kf(f) for f in fr]); items.append(o)
-    # eye: ball, iris, pupil and two rigid lids closing exactly 25 % while 40 ms pass
-    E = empty('Eye', H); E.location = rel(.5, .495); es = U*.105; E.scale = (es,)*3
-    items.append(lathe('Ball', [(math.cos(t), math.sin(t)) for t in np.linspace(math.pi, 0.001, 40)], ew, E, 64, 'Z')); 
-    for nm, r0, r1, mt, z in (('Iris', .52, .0, cy, .012), ('Pupil', .25, .0, emission('Pup', (.002, .012, .02), 1.), .024), ('IrisRim', .56, .50, emission('IR', (.01, .16, .26), 1.), .018)):
-        ts = np.linspace(math.asin(r0), math.asin(r1) if r1 else .001, 10); items.append(lathe(nm, [(math.cos(t)*(1+z), math.sin(t)*(1+z)) for t in ts], mt, E, 64, 'Z'))
-    gl = lathe('Glint', [(1.03, .09), (1.032, .001)], wh, E, 24, 'Z'); gl.rotation_euler = (-.33, -math.pi/2+.30, 0); items.append(gl)
+    # eye v3: procedural iris/sclera texture (radial fibres, collarette, limbal ring, veins), skin lids, lashes, cornea
+    E = empty('Eye', H); E.location = rel(.5, .495); es = U*.105; E.scale = (es*1.28, es, es)
+    S=512; yy,xx=np.mgrid[0:S,0:S].astype(np.float32); u=(xx/S-.5)*2; v=(yy/S-.5)*2; r=np.hypot(u,v); th=np.arctan2(v,u)
+    rnge=np.random.default_rng(7); fib=.5+.5*np.sin(th*220+6*np.sin(th*13+r*9)+r*22); fib2=.5+.5*np.sin(th*97-4*np.sin(th*7)+r*14)
+    img=np.ones((S,S,4),np.float32); img[...,:3]=(.82,.78,.72)
+    vein=np.clip(np.sin(th*36+8*np.sin(r*7+th*3))-.965,0,1)*28*np.clip((r-.55)*2,0,1)
+    img[...,0]-=vein*.25; img[...,1]-=vein*.45; img[...,2]-=vein*.42
+    img[...,:3]*=(1-.18*np.clip(r-.6,0,1)[...,None])
+    iris=r<.62; base=np.stack([.55+.35*fib+.15*fib2,.32+.24*fib,.08+.10*fib2],-1)
+    base*= (1-.45*np.clip((r-.40)/.14,0,1))[...,None]
+    coll=np.exp(-((r-.30)/.035)**2); base+=coll[...,None]*np.array([.22,.12,.02])
+    img[iris,:3]=base[iris]
+    img[r<.17,:3]=(.004,.004,.006)
+    im=bpy.data.images.new('EyeTex',S,S,float_buffer=True); im.pixels.foreach_set(img.ravel()); im.pack()
+    em,N=new_mat('EyeFront'); tc=N.n('ShaderNodeTexCoord').outputs['UV']
+    tex=N.n('ShaderNodeTexImage',{'image':im},Vector=tc).outputs[0]
+    b=N.n('ShaderNodeBsdfPrincipled',Roughness=.18); N.set(b,'Base Color',tex); b.inputs['Coat Weight'].default_value=.7; b.inputs['Coat Roughness'].default_value=.05
+    N.set(b,'Emission Color',tex); b.inputs['Emission Strength'].default_value=.5
+    finish(em,N,b.outputs[0],fog=False)
+    V=[];F=[];UV=[];nr,nt2=28,96
+    for i in range(nr+1):
+        rr=i/nr
+        for j in range(nt2):
+            a=2*math.pi*j/nt2; x,y=rr*math.cos(a),rr*math.sin(a); V.append((x,y,.42*math.sqrt(max(0,1-rr*rr))-.30)); UV.append((x/2+.5,y/2+.5))
+    for i in range(nr):
+        for j in range(nt2): F.append((i*nt2+j,i*nt2+(j+1)%nt2,(i+1)*nt2+(j+1)%nt2,(i+1)*nt2+j))
+    items.append(mesh_obj('EyeFront',V,F,em,E,uv=UV))
+    cor=lathe('Cornea',[(math.cos(t)*1.02,math.sin(t)*.56) for t in np.linspace(math.pi/2,0.02,24)],glass('CorneaG',1.376,(.96,.99,1.),edge=.18,fog=False),E,64,'Z'); items.append(cor)
+    skin=principled('LidSkin',(.55,.34,.24),0.,.55,coat=.15,bump=(18,.25),emis=((.30,.16,.10),.18),fog=False)
+    lashm=principled('Lash',(.015,.01,.01),0.,.6,fog=False)
     close = lambda f: .25*ss(362, 372, f)
-    for sg in (1, -1):         # lids: quarter-sphere shells hinged on the horizontal axis
+    for sg in (1, -1):
         lid = empty('LidH', E); V = []; F = []; nu, nv = 40, 26
         for i in range(nu+1):
-            for j in range(nv+1): u = math.pi*i/nu; v = math.pi*.62*j/nv; V.append((1.085*math.cos(u), 1.085*math.sin(u)*math.sin(v)*1.0, 1.085*math.sin(u)*math.cos(v)))
+            for j in range(nv+1): u2 = math.pi*i/nu; v2 = math.pi*.62*j/nv; V.append((1.085*math.cos(u2), 1.085*math.sin(u2)*math.sin(v2), 1.085*math.sin(u2)*math.cos(v2)))
         for i in range(nu):
             for j in range(nv): F.append((i*(nv+1)+j, i*(nv+1)+j+1, (i+1)*(nv+1)+j+1, (i+1)*(nv+1)+j))
-        o = mesh_obj('Lid', V, F, ey, lid); so = o.modifiers.new('s', 'SOLIDIFY'); so.thickness = .07; so.offset = 1; op = math.radians(52)
+        o = mesh_obj('Lid', V, F, skin, lid); so = o.modifiers.new('s', 'SOLIDIFY'); so.thickness = .07; so.offset = 1; op = math.radians(52)
         if sg < 0: lid.scale = (1, -1, 1)
         bake_fc(o, 'rotation_euler', 0, fr, [-op*(1-close(f)) for f in fr]); items.append(o)
+        for k in range(22):
+            a=math.radians(18+144*k/21); x=math.cos(a)*.98; y=math.sin(a)*.98
+            la=tube('Lash',[(x,y,.16),(x*1.03,y+.10,.20),(x*1.05,y+.17,.16)],.008,lashm,lid,5); items.append(la)
     for (v, tx, sub_, mt, ms, frac) in ((.335, '40 ms', 'IMPLOSION', am, 40, 1), (.630, '150 ms', 'BLINK', cy, 150, 1)):
         sz = .052*hh/.9; a = text(tx, sz, wh, H, rel(.475, v), 'RIGHT'); b = text(sub_, sz, mt, H, rel(.505, v), 'LEFT'); items += a+b
         W_ = U*.66; full = W_*ms/150; y = v+.040; x0 = .5-.33
