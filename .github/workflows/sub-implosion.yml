@@ -1,0 +1,42 @@
+name: sub-implosion-30s
+on:
+  workflow_dispatch:
+    inputs:
+      samples: {description: samples, default: "24"}
+      resx: {description: resx, default: "720"}
+      resy: {description: resy, default: "1280"}
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        chunk: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Blender
+        run: |
+          curl -fsSL https://download.blender.org/release/Blender5.2/blender-5.2.6-linux-x64.tar.xz -o b.tar.xz
+          tar -xf b.tar.xz && mv blender-5.2.6-linux-x64 blender
+          mkdir -p sub_implosion/fonts
+          curl -fsSL "https://github.com/google/fonts/raw/main/ofl/barlowcondensed/BarlowCondensed-Bold.ttf" -o sub_implosion/fonts/BarlowCondensed-Bold.ttf || true
+      - name: Render chunk
+        run: |
+          python3 - <<'PY'
+          import subprocess, os
+          chunk=${{ matrix.chunk }}; frames=list(range(chunk,720,20))
+          ranges={'A':[(0,141),(641,719)],'B':[(142,202)],'C':[(203,291)],'D':[(292,413)],'E':[(414,640)]}
+          os.makedirs('frames',exist_ok=True)
+          for s,rs in ranges.items():
+              fs=[f for f in frames if any(a<=f<=b for a,b in rs)]
+              if not fs: continue
+              subprocess.run(['./blender/blender','-b','--factory-startup','--python','sub_implosion/build_scene.py','--',s,f'Set_{s}.blend'],check=True)
+              subprocess.run(['./blender/blender','-b',f'Set_{s}.blend','--python','sub_implosion/render_pipeline.py','--','--frames',','.join(map(str,fs)),'--out-dir','frames','--samples','${{ inputs.samples }}','--res-x','${{ inputs.resx }}','--res-y','${{ inputs.resy }}'],check=True)
+          PY
+          ls frames | wc -l
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frames-${{ matrix.chunk }}
+          path: frames/*.png
+          retention-days: 3
