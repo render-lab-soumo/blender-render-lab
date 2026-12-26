@@ -97,9 +97,9 @@ def build_sub(M, intact=True, split=False):
     for i in range(4):   # cruciform tail fins, swept and tapered
         t = math.pi/4+i*math.pi/2; g = empty('FinA', B); g.rotation_euler = (t, 0, 0)
         V = []
-        for yy in (-.035, .035): V += [(x-.75, yy, .82), (x-1.85, yy, .32), (x-2.35, yy*.5, 1.12), (x-1.75, yy*.5, 1.28)]
-        f = mesh_obj('Fin', V, [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)], M['yel'], g, angle=.5); bv = f.modifiers.new('b', 'BEVEL'); bv.width = .025; bv.segments = 3
-        box('FinCap', (.55, .05, .10), (x-2.04, 0, 1.22), M['dark'], g, .02, (0, math.radians(15), 0))
+        for yy in (-.03, .03): V += [(x-.85, yy, .78), (x-1.80, yy, .34), (x-2.18, yy*.5, .98), (x-1.62, yy*.5, 1.06)]
+        f = mesh_obj('Fin', V, [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)], M['ti'], g, angle=.5); bv = f.modifiers.new('b', 'BEVEL'); bv.width = .018; bv.segments = 3
+        box('FinCap', (.34, .04, .06), (x-1.92, 0, 1.02), M['yel'], g, .015, (0, math.radians(18), 0))
     # dorsal sail on the rear half, side pods, feet, lights, handles
     V = []; Fs = []; N1 = 28; H = [(0, 1.0), (.18, 1.0), (.36, .96), (.45, .84), (.48, .60), (.485, .02)]
     for h, sc in H:
@@ -354,7 +354,7 @@ def set_C():
         for j in range(n+1): t = 2*math.pi*j/n; V.append((R*math.cos(t), R*math.sin(t), z)); UV.append((z/4.2, j/n))
     for i in range(59):
         for j in range(n): F.append((i*(n+1)+j, i*(n+1)+j+1, (i+1)*(n+1)+j+1, (i+1)*(n+1)+j))
-    mesh_obj('CarbonMacro', V, F, carbon('CarbonM', .32, .10, bands=[(.90/4.2, 1.42/4.2)], scale=(4.2/2.0*1.0, 2*math.pi*3/2.0), coat=.55), uv=UV)
+    mesh_obj('CarbonMacro', V, F, carbon('CarbonM', .32, .10, bands=[(.90/4.2, 1.42/4.2)], scale=(4.2/2.0*3.0, 2*math.pi*3/2.0*3.0), coat=.55), uv=UV)
     surf = lambda a, z, off=0.: Vector(((flr(z) if z < 0 else R)+off, 0, 0)) and Vector((((flr(z) if z < 0 else R)+off)*math.sin(a/R), -((flr(z) if z < 0 else R)+off)*math.cos(a/R), z))
     big = bolt_mesh('FBolt', ti, .125, .13); riv = bpy.data.meshes.new('riv'); step = .46; HERO = 0; bolts = []
     for i in range(-14, 15):
@@ -510,13 +510,13 @@ def set_D():
         for sy in (3.0,): box('SeatB', (.42, .46, .14), (sx*.40, 5.2, -.78), pad, None, .05); box('SeatBack', (.42, .13, .62), (sx*.40, 4.92, -.40), pad, None, .05, (-.12, 0, 0)); box('Head', (.26, .10, .18), (sx*.40, 4.86, .02), pad, None, .04)
     # v6 crew silhouettes (backs to camera, seated) - dark simple forms, rim from viewport
     crew = principled('CrewDark', (.02, .03, .045), 0., .65, bump=(20, .2))
-    skinm = principled('CrewSkin', (.28, .17, .11), 0., .55)
+    skinm = principled('CrewSkin', (.42, .26, .16), 0., .5)
     for sx in (-1, 1):
         cx, cy = sx*.40, 4.55
         box('CrewTorso', (.44, .26, .66), (cx, cy, -.10), crew, None, .09, (.10, 0, 0))
-        box('CrewShoulders', (.46, .22, .16), (cx, cy+.02, .10), crew, None, .07)
-        hd = link(bpy.data.objects.new('CrewHead', ico('CrewHeadM', 3, skinm))); hd.location = (cx, cy+.04, .36); hd.scale = (.105, .115, .13)
-        hr = link(bpy.data.objects.new('CrewHair', ico('CrewHairM', 3, crew))); hr.location = (cx, cy-.03, .40); hr.scale = (.108, .10, .115)
+        box('CrewShoulders', (.50, .24, .18), (cx, cy+.02, .08), crew, None, .08); tube('CrewNeck', [(cx, cy+.02, .14), (cx, cy+.04, .26)], .045, skinm, None, 10)
+        hd = link(bpy.data.objects.new('CrewHead', ico('CrewHeadM', 3, skinm))); hd.location = (cx, cy+.04, .34); hd.scale = (.092, .10, .115)
+        hr = link(bpy.data.objects.new('CrewHair', ico('CrewHairM', 3, crew))); hr.location = (cx, cy-.015, .385); hr.scale = (.095, .09, .10)
         for ax in (-1, 1):
             tube('CrewArm', [(cx+ax*.24, cy+.02, .02), (cx+ax*.30, cy+.28, -.28), (cx+ax*.22, cy+.48, -.42)], .055, crew, None, 8)
     # beacon
@@ -528,9 +528,9 @@ def set_D():
     lm = emission('StripGlow', (.72, .96, 1.), 1.6)
     for sx in (-1, 1):
         for y in (.9, 2.5, 4.15, 5.8): box('StripM', (.09, .62, .03), (sx*.62, y, 1.21), lm, None, .012, (0, sx*.45, 0))
-    area((0, L+.6, .3), (0, 2, -.2), (1.9, 1.9), 110, (.42, .88, 1.), 'Day'); area((0, -1.0, .6), (0, 4, -.2), (2, 1.6), 45, (.75, .95, 1.), 'Back')
+    area((0, L+.6, .3), (0, 2, -.2), (1.9, 1.9), 110, (.42, .88, 1.), 'Day'); area((0, -1.0, .6), (0, 4, -.2), (2, 1.6), 45, (.75, .95, 1.), 'Back'); area((0, 5.6, .9), (0, 4.5, .1), (1.6, .8), 60, (.55, .9, 1.), 'CrewRim')
     # water needle the camera rides, plus secondary leaks that open as the ribs bow
-    core = emission('NeedleCore', (.78, .97, 1.), 4.5); sheath, N = new_mat('NeedleSheath'); tc = N.n('ShaderNodeTexCoord').outputs['Object']; t = N.val(0., 'T'); MATS_T.append(sheath)
+    core = emission('NeedleCore', (.78, .97, 1.), 1.4); sheath, N = new_mat('NeedleSheath'); tc = N.n('ShaderNodeTexCoord').outputs['Object']; t = N.val(0., 'T'); MATS_T.append(sheath)
     nn = N.n('ShaderNodeTexNoise', Vector=N.v('ADD', N.v('MULTIPLY', tc, (1.6, 30, 30)), N.n('ShaderNodeCombineXYZ', X=N.m('MULTIPLY', t, -40.)).outputs[0]), Scale=1., Detail=4.).outputs[0]
     lw = N.n('ShaderNodeLayerWeight', Blend=.5).outputs['Facing']; al = N.m('MULTIPLY', N.smooth(nn, .38, .66), N.m('SUBTRACT', 1., N.m('POWER', lw, 1.6))); finish(sheath, N, N.n('ShaderNodeMixShader', _0=N.m('MULTIPLY', al, .8), _1=N.n('ShaderNodeBsdfTransparent'), _2=N.n('ShaderNodeEmission', _0=(.40, .88, 1.), _1=1.5)), fog=False)
     dm = ico('NDrop', 3, glass('NeedleDrop', 1.333, edge=.9)); fom = ico('NFoam', 2, principled('NFoamM', (.85, .98, 1.), 0., .3, emis=((.6, .95, 1.), .8)))
@@ -538,7 +538,7 @@ def set_D():
     jets = [((-.95, -.6, .95), (.22, 6.4, -.62), 285, 1.0), ((1.42, 2.2, .45), (-1.2, 4.2, -.7), 326, .7), ((-1.38, 3.4, .55), (1.1, 4.6, -.75), 338, .7), ((.5, 4.6, 1.40), (-.2, 5.2, -1.1), 350, .8), ((-1.4, 1.5, -.1), (1.2, 2.6, -.9), 372, .6), ((1.3, .9, .85), (-.8, 2.4, -1.), 376, .7)]
     for i, (a, b, t0, w) in enumerate(jets):
         a, b = Vector(a), Vector(b); d = b-a; Ln = d.length; J = empty('Jet'); bake_matrix(J, fr, lambda f: Matrix.Translation(a) @ (d.normalized()+shake(f, .010, i*3., 2.)).to_track_quat('X', 'Z').to_matrix().to_4x4()); xs2 = np.linspace(0, Ln, 60)
-        c = lathe('Core', [(x, .008*w*(1+.25*math.sin(x*23+i))*(1+.10*x)) for x in xs2], core, J, 14, angle=None); h = lathe('Sheath', [(x, w*(.014+.018*x)) for x in xs2], sheath, J, 40, angle=None)
+        c = lathe('Core', [(x, .0045*w*(1+.25*math.sin(x*23+i))*(1+.10*x)) for x in xs2], core, J, 14, angle=None); h = lathe('Sheath', [(x, w*(.008+.010*x)) for x in xs2], sheath, J, 40, angle=None)
         gr = (lambda f: clamp(tip(f)/Ln)) if i == 0 else (lambda f: clamp((f-t0)/3.))
         for q in (c, h): bake_fc(q, 'scale', 0, fr, [gr(f)+.001 for f in fr]); hide_outside(q, t0, 500); q.visible_shadow = False
         for me, k, rr, sp, spr in ((dm, 260, (.004, .020), 9, .035), (fom, 900, (.002, .007), 11, .03)):
