@@ -235,7 +235,7 @@ def carbon(name='Carbon', rough=.36, caus=.5, bands=None, scale=(7, 7), coat=.35
             k = N.m('MULTIPLY', N.m('GREATER_THAN', u, a0), N.m('LESS_THAN', u, a1)); mask = k if mask is None else N.m('ADD', mask, k)
         wear = N.smooth(N.n('ShaderNodeTexNoise', Vector=uv, Scale=26., Detail=6.).outputs[0], .60, .68)
         mask = N.m('MULTIPLY', mask, N.m('SUBTRACT', 1., N.m('MULTIPLY', wear, .8)))
-        col = N.mix(mask, col, (.98, .44, .01)); alb = N.mix(mask, alb, (.82, .34, .01)); bs = N.m('SUBTRACT', .75, N.m('MULTIPLY', mask, .55))
+        col = N.mix(mask, col, (0.55, 0.32, 0.09)); alb = N.mix(mask, alb, (.30, .17, .05)); bs = N.m('SUBTRACT', .75, N.m('MULTIPLY', mask, .55))
     N.set(b, 'Base Color', col)
     N.set(b, 'Normal', N.n('ShaderNodeBump', Strength=bs, Distance=.012, Height=h).outputs[0])
     sh = b.outputs[0]

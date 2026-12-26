@@ -9,7 +9,7 @@ from lib import *
 import lib
 RANGES = {'A': [(0, 141), (641, 719)], 'B': [(142, 202)], 'C': [(203, 291)], 'D': [(292, 413)], 'E': [(414, 640)]}
 SWAP = 640
-YEL = (1.0, .36, .005)
+YEL = (0.62, 0.34, 0.08)  # v6 desaturated weathered yellow (was toy orange)
 rng = np.random.default_rng(11); random.seed(5)
 
 def reset(k, clamp_ind=6.):
@@ -42,7 +42,7 @@ def cap_ellipse(x0, x1, r0, r1, n=24):
 TX0, TX1, RAD = -1.75, 1.55, 1.0
 def materials():
     M = {}
-    M['yel'] = principled('SafetyYellow', YEL, rough=.30, coat=.5, caus=.28, wear=.24, noise_rough=.05)
+    M['yel'] = principled('SafetyYellow', YEL, rough=.48, coat=.15, caus=.28, wear=.24, noise_rough=.05)
     M['ti'] = principled('BrushedTitanium', (.66, .70, .73), 1., .24, caus=.45, brushed=(1.2, 9, 9), noise_rough=.05)
     M['steel'] = principled('Steel', (.50, .54, .57), 1., .30, caus=.3, noise_rough=.07)
     M['dark'] = principled('DarkRubber', (.035, .05, .06), 0., .5, caus=.3, bump=(30, .2))
@@ -344,7 +344,7 @@ def set_B():
 
 # =============================================================== SET C : macro crack, fibre snap, bolt shear, needles
 def set_C():
-    s = reset('C'); lens = 85; cam = camera(s, lens); fr = list(range(201, 294)); FOG_K.update(k=.02, start=9.); CAUST.update(dir=Vector((-.62, -.70, .35)).normalized(), scale=1.5); M = materials(); R = 3.0
+    s = reset('C'); lens = 50; cam = camera(s, lens); fr = list(range(201, 294)); FOG_K.update(k=.02, start=9.); CAUST.update(dir=Vector((-.62, -.70, .35)).normalized(), scale=1.5); M = materials(); R = 3.0
     ti = principled('FlangeTi', (.70, .74, .77), 1., .23, brushed=(1.2, 1.2, 26), noise_rough=.05, caus=.35)
     def cylz(name, prof, mat, uvs=None): o = lathe(name, prof, mat, None, 256, 'Z', angle=.4); return o
     flr = lambda z: 3.03 if z > -.98 else 3.16
@@ -354,7 +354,7 @@ def set_C():
         for j in range(n+1): t = 2*math.pi*j/n; V.append((R*math.cos(t), R*math.sin(t), z)); UV.append((z/4.2, j/n))
     for i in range(59):
         for j in range(n): F.append((i*(n+1)+j, i*(n+1)+j+1, (i+1)*(n+1)+j+1, (i+1)*(n+1)+j))
-    mesh_obj('CarbonMacro', V, F, carbon('CarbonM', .32, .30, bands=[(.90/4.2, 1.42/4.2)], scale=(4.2/2.0*1.0, 2*math.pi*3/2.0), coat=.55), uv=UV)
+    mesh_obj('CarbonMacro', V, F, carbon('CarbonM', .32, .10, bands=[(.90/4.2, 1.42/4.2)], scale=(4.2/2.0*1.0, 2*math.pi*3/2.0), coat=.55), uv=UV)
     surf = lambda a, z, off=0.: Vector(((flr(z) if z < 0 else R)+off, 0, 0)) and Vector((((flr(z) if z < 0 else R)+off)*math.sin(a/R), -((flr(z) if z < 0 else R)+off)*math.cos(a/R), z))
     big = bolt_mesh('FBolt', ti, .125, .13); riv = bpy.data.meshes.new('riv'); step = .46; HERO = 0; bolts = []
     for i in range(-14, 15):
@@ -369,11 +369,11 @@ def set_C():
         pts = [p.copy()]; ds = [d0]; a = ang; n = max(4, int(L/.045))
         for i in range(n):
             a += r.gauss(0, .30); a += (ang-a)*.25; st = L/n*r.uniform(.7, 1.3); p = p+st*np.array((math.cos(a), math.sin(a))); pts.append(p.copy()); ds.append(ds[-1]+st)
-            if depth < 3 and r.random() < (.17 if depth else .15): branch(p.copy(), a+r.choice((-1, 1))*r.uniform(.45, 1.0), L*(1-i/n)*r.uniform(.4, .7), ds[-1], w*.6, depth+1)
+            if depth < 2 and r.random() < (.08 if depth else .07): branch(p.copy(), a+r.choice((-1, 1))*r.uniform(.45, 1.0), L*(1-i/n)*r.uniform(.4, .7), ds[-1], w*.6, depth+1)
         segs.append((pts, ds, w)); return pts, ds
     mains = []
-    for i in range(11): A = 2*math.pi*(i+r.uniform(-.25, .25))/11; mains.append(branch(O.copy(), A, r.uniform(.8, 1.75)*(1.25 if abs(math.cos(A)) > .75 else .85), 0, .0085, 0))
-    for q in (.16, .33, .55, .80):         # web arcs between neighbouring spokes
+    for i in range(6): A = 2*math.pi*(i+r.uniform(-.25, .25))/6; mains.append(branch(O.copy(), A, r.uniform(.8, 1.75)*(1.25 if abs(math.cos(A)) > .75 else .85), 0, .0085, 0))
+    for q in ():  # v6 web arcs removed - clean single crack         # web arcs between neighbouring spokes
         for i in range(11):
             if r.random() < .82:
                 (p0, d0), (p1, d1) = mains[i], mains[(i+1) % 11]; k0 = min(range(len(d0)), key=lambda k: abs(d0[k]-q*r.uniform(.85, 1.15))); k1 = min(range(len(d1)), key=lambda k: abs(d1[k]-q)); A, B = p0[k0], p1[k1]; pts = []; m = 8
@@ -393,9 +393,9 @@ def set_C():
     def crackmat(name, build):
         m, N = new_mat(name); g = N.val(0., 'G'); at = N.n('ShaderNodeAttribute', {'attribute_name': 'dist'}).outputs['Fac']; sh = build(N, N.m('SUBTRACT', g, at)); finish(m, N, N.n('ShaderNodeMixShader', _0=N.m('GREATER_THAN', g, at), _1=N.n('ShaderNodeBsdfTransparent'), _2=sh)); bake_node(m.node_tree, 'G', fr, grow); return m
     ribbon('CrackGroove', 1.9, .0025, crackmat('Groove', lambda N, d: N.n('ShaderNodeBsdfPrincipled', Base_Color=(.012, .008, .01), Roughness=.6)))
-    ribbon('CrackGlow', .68, .003, crackmat('CrackRed', lambda N, d: N.n('ShaderNodeEmission', _0=(1., .012, .003), _1=N.m('MULTIPLY_ADD', N.m('SUBTRACT', 1., N.smooth(d, 0., .26)), 5.0, 1.2))))
+    ribbon('CrackGlow', .55, .003, crackmat('CrackRed', lambda N, d: N.n('ShaderNodeEmission', _0=(1., .012, .003), _1=N.m('MULTIPLY_ADD', N.m('SUBTRACT', 1., N.smooth(d, 0., .26)), 2.2, 0.6))))
     # -------- taut fibre tows bridging the seam that snap one after another
-    fm = principled('FibreTow', (.045, .055, .065), 0., .34, coat=.4, caus=.4, spec=.8); n = 18
+    fm = principled('FibreTow', (.045, .055, .065), 0., .34, coat=.4, caus=.4, spec=.8); n = 8
     for i in range(n):
         a = -1.05+2.1*i/(n-1)+rng.normal(0, .015); ts = 230+abs(a)*13+rng.random()*7; w = .013+.006*rng.random(); lean = rng.normal(0, .05)
         for sg in (-1, 1):
@@ -409,9 +409,9 @@ def set_C():
     eyef = {}
     def cm(f):
         k = ss(203, 291, f); hit = math.exp(-max(f-252, 0)/8.)*(f >= 252); tr = .012+.02*ss(222, 250, f)
-        az = lerp(-.50, -.16, k); D = lerp(8.4, 6.9, ss(203, 250, f))-1.0*ss(262, 291, f); el = lerp(.05, .20, k)
+        az = lerp(-.50, -.16, k); D = lerp(11.0, 9.2, ss(203, 250, f))-1.5*ss(262, 291, f); el = lerp(.05, .20, k)
         tg = Vector((lerp(.25, .10, k), -3.0, lerp(.22, .10, k)-.10*ss(255, 291, f)))+shake(f, .09*hit+tr, 4., 1.4)
-        return look(tg+Vector((math.sin(az)*math.cos(el), -math.cos(az)*math.cos(el), math.sin(el)))*D, tg, roll=lerp(.50, .34, k))
+        return look(tg+Vector((math.sin(az)*math.cos(el), -math.cos(az)*math.cos(el), math.sin(el)))*D, tg, roll=lerp(.18, .10, k))
     hero = min(bolts, key=lambda b: abs(b[0]))[1]; p0 = hero.location.copy(); q0 = hero.rotation_quaternion.copy(); FB = 252; lens_at = cm(272); target = lens_at @ Vector((.16, -.22, .4)); axis = Vector((.7, .45, .55)).normalized()
     nrm = Vector((p0.x, p0.y, 0)).normalized()
     def hb(f):
@@ -436,12 +436,14 @@ def set_C():
             v = np.c_[sp*(.7+.6*rng.random(nn_)), rng.normal(0, spr*sp, nn_), rng.normal(0, spr*sp, nn_)]; e = emitter('JetD', 0*v, v, rr[0]*w**.5*(rr[1]/rr[0])**(rng.random(nn_)**2), me, fr, lambda f, t0=t0: (f-t0)/FPS, 0, parent=g, grow=(rng.random(nn_)*.5, .5, True)); hide_outside(e, t0+3, 400)
     # chips + burst droplets at the shear, standing droplets on the wet surface
     n = 70; v = np.array(nrm)*3.4*(.4+rng.random(n))[:, None]+rng.normal(0, 1.1, (n, 3)); e = emitter('Chips', np.tile(np.array(p0+nrm*.05), (n, 1)), v, .010*4**(rng.random(n)**2), shard_mesh(M['ti'], 6), fr, lambda f: (f-FB)/FPS, 0, spin=True, grow=(0*rng.random(n), 1.6)); hide_outside(e, FB, 400)
-    n = 1500; aa, zz = (rng.random(n)-.5)*5.5, rng.random(n)*4.2-2.1; P = np.array([tuple(surf(a, z, .001+(.13 if False else 0))) for a, z in zip(aa, zz)]); P = np.array([p for p in P if min((Vector(p)-b.location).length for _, b in bolts) > .18]); wd = ico('WetDrop', 3, glass('WetDropM', 1.333, edge=.25)); emitter('Wet', P, 0*P, .005*6.5**(rng.random(len(P))**2.6), wd, fr, lambda f: 0, 0, stretch=(1, 1, 1.2))
-    bub = ico('BackB', 3, glass('Bubble', .75, (1, 1, 1), edge=.6)); n = 500; bx = (6, 4, 6); P = (2*rng.random((n, 3))-1)*np.array(bx); g = empty('BB'); g.location = (3., 5, 0); emitter('BackBub', P, np.c_[0*P[:, 0], 0*P[:, 0], 3*(.7+.6*rng.random(n))], .03*5**(rng.random(n)**2), bub, fr, lambda f: f/FPS, .03, (tuple(-b for b in bx), bx), parent=g)
-    bake_matrix(cam, fr, cm); cam.data.dof.use_dof = True; cam.data.dof.aperture_fstop = .85; ft = empty('Focus'); ft.location = (.05, -3.03, 0); cam.data.dof.focus_object = ft
+    n = 300; aa, zz = (rng.random(n)-.5)*5.5, rng.random(n)*4.2-2.1; P = np.array([tuple(surf(a, z, .001+(.13 if False else 0))) for a, z in zip(aa, zz)]); P = np.array([p for p in P if min((Vector(p)-b.location).length for _, b in bolts) > .18]); wd = ico('WetDrop', 3, glass('WetDropM', 1.333, edge=.25)); emitter('Wet', P, 0*P, .005*6.5**(rng.random(len(P))**2.6), wd, fr, lambda f: 0, 0, stretch=(1, 1, 1.2))
+    bub = ico('BackB', 3, glass('Bubble', .75, (1, 1, 1), edge=.6)); n = 80; bx = (6, 4, 6); P = (2*rng.random((n, 3))-1)*np.array(bx); g = empty('BB'); g.location = (3., 5, 0); emitter('BackBub', P, np.c_[0*P[:, 0], 0*P[:, 0], 3*(.7+.6*rng.random(n))], .03*5**(rng.random(n)**2), bub, fr, lambda f: f/FPS, .03, (tuple(-b for b in bx), bx), parent=g)
+    bake_matrix(cam, fr, cm); cam.data.dof.use_dof = True; cam.data.dof.aperture_fstop = 8.0; ft = empty('Focus'); ft.location = (.05, -3.03, 0); cam.data.dof.focus_object = ft
     make_world(s, 0); bake_env(s, fr, cm, tfn=lambda f: f/FPS*1.5); bake_mats(fr)
     sun(CAUST['dir'], 3.2); area((-5, -8, 5), (0, -3, 0), (2.5, 6), 900, (1, .97, .92)); area((6, -7, -1.5), (0, -3, 0), (1.2, 6), 620, (.35, .85, 1.)); area((0, -9, -6), (0, -3, 0), (6, 1.2), 260, (.7, .95, 1.))
     pl = point((.3, -4.1, .1), 0, (1., .02, .008), .25, 'CrackLight'); bake_fc(pl.data, 'energy', None, fr, [13*ss(208, 226, f)*(1+.35*math.sin(f*.9)) for f in fr])
+    hh = 36/lens; capm = emission('CapWhite', (.95, 1., 1.), 3.5)
+    text('THE HULL CRACKS', .075*hh, capm, cam, Vector((0, -hh*.36, -1)), 'CENTER')
     compositor(s, thr=2.); return s
 
 # =============================================================== folded-hull geometry (used by D's icon and by E)
@@ -506,16 +508,27 @@ def set_D():
             for k in range(4): b = box('Btn', (.045, .045, .03), (sx*.24-.0, 1.33+i*.60+k*.08, .06), [M['lamp'], red, M['yel'], M['white']][(i+k) % 4] if (i*3+k) % 5 else dark, C, .008)
         box('ConsFoot', (.10, 5.0, .8), (sx*1.16, 3.6, -.85), dark, None, .02)
         for sy in (3.0,): box('SeatB', (.42, .46, .14), (sx*.40, 5.2, -.78), pad, None, .05); box('SeatBack', (.42, .13, .62), (sx*.40, 4.92, -.40), pad, None, .05, (-.12, 0, 0)); box('Head', (.26, .10, .18), (sx*.40, 4.86, .02), pad, None, .04)
+    # v6 crew silhouettes (backs to camera, seated) - dark simple forms, rim from viewport
+    crew = principled('CrewDark', (.02, .03, .045), 0., .65, bump=(20, .2))
+    skinm = principled('CrewSkin', (.28, .17, .11), 0., .55)
+    for sx in (-1, 1):
+        cx, cy = sx*.40, 4.55
+        box('CrewTorso', (.44, .26, .66), (cx, cy, -.10), crew, None, .09, (.10, 0, 0))
+        box('CrewShoulders', (.46, .22, .16), (cx, cy+.02, .10), crew, None, .07)
+        hd = link(bpy.data.objects.new('CrewHead', ico('CrewHeadM', 3, skinm))); hd.location = (cx, cy+.04, .36); hd.scale = (.105, .115, .13)
+        hr = link(bpy.data.objects.new('CrewHair', ico('CrewHairM', 3, crew))); hr.location = (cx, cy-.03, .40); hr.scale = (.108, .10, .115)
+        for ax in (-1, 1):
+            tube('CrewArm', [(cx+ax*.24, cy+.02, .02), (cx+ax*.30, cy+.28, -.28), (cx+ax*.22, cy+.48, -.42)], .055, crew, None, 8)
     # beacon
     B = empty('Beacon'); B.location = (.0, 2.95, 1.20); lathe('BBase', [(.17, .15), (.05, .15), (.03, .13), (.03, .001)], M['steel'], B, 48, 'Z'); bm, N = new_mat('BeaconLens'); st = N.val(1., 'E'); lw = N.n('ShaderNodeLayerWeight', Blend=.35).outputs['Facing']
     finish(bm, N, N.n('ShaderNodeMixShader', _0=.35, _1=N.n('ShaderNodeEmission', _0=N.mix(lw, (1., .16, .07, 1), (.9, .006, .004, 1)), _1=st), _2=N.n('ShaderNodeBsdfGlossy', _0=(1, .5, .5), Roughness=.08)), fog=False)
     lathe('BLens', [(.04, .115), (-.10, .112), (-.16, .09), (-.19, .05), (-.20, .001)], bm, B, 48, 'Z'); fl = lambda f: max(0., math.sin((f-292)*2*math.pi/15))**1.5
-    bake_node(bm.node_tree, 'E', fr, lambda f: 1.6+13*fl(f)); pl = point((0, 2.95, .92), 0, (1., .035, .02), .10, 'BeaconL', None); bake_fc(pl.data, 'energy', None, fr, [6+55*fl(f) for f in fr])
-    for k, y in enumerate((-.1, 1.85, 4.3, 5.9)): area((-.55, y, 1.24), (0, y, 0), (.10, 1.3), 18, (.78, .96, 1.), 'Strip'); area((.55, y, 1.24), (0, y, 0), (.10, 1.3), 18, (.78, .96, 1.), 'Strip')
-    lm = emission('StripGlow', (.72, .96, 1.), 5.)
+    bake_node(bm.node_tree, 'E', fr, lambda f: 1.6+13*fl(f)); pl = point((0, 2.95, .92), 0, (1., .035, .02), .10, 'BeaconL', None); bake_fc(pl.data, 'energy', None, fr, [3+22*fl(f) for f in fr])
+    for k, y in enumerate((-.1, 1.85, 4.3, 5.9)): area((-.55, y, 1.24), (0, y, 0), (.10, 1.3), 7, (.78, .96, 1.), 'Strip'); area((.55, y, 1.24), (0, y, 0), (.10, 1.3), 7, (.78, .96, 1.), 'Strip')
+    lm = emission('StripGlow', (.72, .96, 1.), 1.6)
     for sx in (-1, 1):
         for y in (.9, 2.5, 4.15, 5.8): box('StripM', (.09, .62, .03), (sx*.62, y, 1.21), lm, None, .012, (0, sx*.45, 0))
-    area((0, L+.6, .3), (0, 2, -.2), (1.9, 1.9), 260, (.42, .88, 1.), 'Day'); area((0, -1.0, .6), (0, 4, -.2), (2, 1.6), 45, (.75, .95, 1.), 'Back')
+    area((0, L+.6, .3), (0, 2, -.2), (1.9, 1.9), 110, (.42, .88, 1.), 'Day'); area((0, -1.0, .6), (0, 4, -.2), (2, 1.6), 45, (.75, .95, 1.), 'Back')
     # water needle the camera rides, plus secondary leaks that open as the ribs bow
     core = emission('NeedleCore', (.78, .97, 1.), 4.5); sheath, N = new_mat('NeedleSheath'); tc = N.n('ShaderNodeTexCoord').outputs['Object']; t = N.val(0., 'T'); MATS_T.append(sheath)
     nn = N.n('ShaderNodeTexNoise', Vector=N.v('ADD', N.v('MULTIPLY', tc, (1.6, 30, 30)), N.n('ShaderNodeCombineXYZ', X=N.m('MULTIPLY', t, -40.)).outputs[0]), Scale=1., Detail=4.).outputs[0]
@@ -540,7 +553,7 @@ def set_D():
     # ---------------- blink shutter card, camera space
     hh = 36/lens; Z = 1.; hp = lambda u, v, z=0.: Vector(((u-.5)*hh*9/16, (.5-v)*hh, -Z+z)); U = hh*9/16
     wh = emission('HudWhite', (.93, 1., 1.), 3.2); am = emission('HudAmber', (1., .34, .02), 2.8); cy = emission('HudCyan', (.08, .82, 1.), 2.4); tk = emission('HudTrack', (.02, .13, .20), 1.)
-    H = empty('Shutter', cam); pop = lambda f, t0: ss(t0, t0+6, f)*(1+.07*math.sin(clamp((f-t0-2)/8)*math.pi))+.0001
+    H = empty('Shutter', cam); pop = lambda f, t0: .0001  # HUD card removed per user: cabin interior only
     c0 = hp(.5, .40); bake_vec(H, 'location', fr, lambda f: tuple(c0*(1-0)+Vector((0, .0, 0)))); [bake_fc(H, 'scale', i, fr, [pop(f, 356) for f in fr]) for i in range(3)]
     rel = lambda u, v, z=0.: hp(u, v, z)-c0; items = []
     gm, N = new_mat('CardGlass'); finish(gm, N, N.n('ShaderNodeMixShader', _0=.42, _1=N.n('ShaderNodeBsdfTransparent'), _2=N.n('ShaderNodeEmission', _0=(.004, .06, .12), _1=1.)), fog=False)
@@ -560,7 +573,7 @@ def set_D():
     for sg, x in ((1, TX1), (-1, TX0)):
         o = lathe('MiniEnd', [(x+sg*(-.05), 1.0), (x-sg*.05, 1.08), (x+sg*.45, 1.08)]+[(x+sg*(.45+1.0*math.sin(t)), 1.06*math.cos(t)) for t in np.linspace(0, math.pi/2-.01, 16)], ey, I, 64); bake_fc(o, 'location', 0, fr, [-sg*.55*kf(f) for f in fr]); items.append(o)
     # eye v3: procedural iris/sclera texture (radial fibres, collarette, limbal ring, veins), skin lids, lashes, cornea
-    E = empty('Eye', H); E.location = rel(.5, .495); es = U*.105; E.scale = (es*1.28, es, es)
+    E = empty('Eye', H); E.location = rel(.5, .485); es = U*.088; E.scale = (es*1.28, es, es)
     S=512; yy,xx=np.mgrid[0:S,0:S].astype(np.float32); u=(xx/S-.5)*2; v=(yy/S-.5)*2; r=np.hypot(u,v); th=np.arctan2(v,u)
     rnge=np.random.default_rng(7); fib=.5+.5*np.sin(th*220+6*np.sin(th*13+r*9)+r*22); fib2=.5+.5*np.sin(th*97-4*np.sin(th*7)+r*14)
     img=np.ones((S,S,4),np.float32); img[...,:3]=(.82,.78,.72)
@@ -609,8 +622,10 @@ def set_D():
         el = lambda f: 40*clamp((f-362)/6.)              # elapsed ms, shared by both clocks: stops at 40 ms
         wv = [max(W_*el(f)/150, .0005) for f in fr]; bake_fc(bb, 'scale', 0, fr, wv); p = rel(x0, y, .0015); bake_fc(bb, 'location', 0, fr, [p.x+w/2 for w in wv]); bake_fc(bb, 'location', 1, fr, [p.y]*len(fr)); bake_fc(bb, 'location', 2, fr, [p.z]*len(fr))
     for o in items: hide_outside(o, 356, 500); o.visible_shadow = False; o.visible_diffuse = False; o.visible_glossy = False
+    hh = 36/lens; capm = emission('CapWhiteD', (.95, 1., 1.), 3.5)
+    text('NO TIME TO REACT', .075*hh, capm, cam, Vector((0, -hh*.36, -1)), 'CENTER')
     make_world(s, 0); bake_env(s, fr, cm, tfn=lambda f: f/FPS*1.5); bake_mats(fr)
-    compositor(s, thr=2.); return s
+    compositor(s, thr=2.6); return s
 
 # =============================================================== SET E : collapse, water slam, flash, curtain in
 AX_E = Vector((-.42, -.25, -.87)).normalized()
